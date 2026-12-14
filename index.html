@@ -200,6 +200,17 @@
   .chart-wrap .bar:hover { fill: #1d39c4; }
   .chart-wrap .axis { fill: var(--muted); font-size: 11px; }
   .chart-wrap .barval { fill: var(--muted); font-size: 11px; }
+
+  /* 收藏 + 外部检索链接 */
+  .fav-col { width: 44px; }
+  #listCard thead th.fav-col { cursor: default; }
+  #listCard thead th.fav-col:hover { color: var(--muted); }
+  .fav-star { cursor: pointer; font-size: 15px; color: #cbd5e1; user-select: none; }
+  .fav-star.on { color: #f59e0b; }
+  .fav-star:hover { color: #f59e0b; }
+  #btnFav.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .ext-link { color: var(--accent); font-size: 12px; text-decoration: none; margin-left: 3px; white-space: nowrap; }
+  .ext-link:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -250,6 +261,7 @@
     <div class="btns">
       <button class="primary" id="btnSearch">查询</button>
       <button id="btnCopy">复制链接</button>
+      <button id="btnFav">★ 收藏（0）</button>
       <button id="btnReset">重置</button>
       <button id="btnCsv">导出 CSV</button>
     </div>
@@ -358,12 +370,29 @@
   ];
   const SEARCH_FIELDS = ['课题名称', '姓名', '工作单位', '所在学科', '批准号', '所在省市'];
 
+  const FAV_KEY = 'guosheke_favorites_v1';
+  function loadFavorites() {
+    try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveFavorites() {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...state.favorites])); }
+    catch (e) {}
+  }
+  function fkey(d) {
+    return [d['年份'], d['项目类别'], d['序号'], d['课题名称']].join('|');
+  }
+  function cnkiUrl(kw) {
+    return 'https://kns.cnki.net/kns8s/defaultresult/index?kw=' + encodeURIComponent(kw);
+  }
+
   const state = {
     q: '', field: '', year: '', cat: [], disc: [], prov: '', inst: '',
     sortKey: '年份', sortAsc: false,
     page: 1, pageSize: 50,
     view: 'list', scholar: null, rankPage: 1, rankPageSize: 50,
     rankDim: 'scholar', chartDim: 'year',
+    favOnly: false, favorites: new Set(loadFavorites()),
   };
 
   const $ = (id) => document.getElementById(id);
@@ -493,6 +522,7 @@
     if (state.prov && d['所在省市'] !== state.prov) return false;
     if (state.inst && d['工作单位'] !== state.inst) return false;
     if (state.scholar && (d['姓名'] !== state.scholar.name || d['工作单位'] !== state.scholar.inst)) return false;
+    if (state.favOnly && !state.favorites.has(fkey(d))) return false;
     const q = state.q.trim();
     if (q) {
       const terms = q.split(/\s+/).filter(Boolean);
@@ -533,6 +563,11 @@
 
   // ---------- 渲染 ----------
   const theadRow = $('theadRow');
+  const favTh = document.createElement('th');
+  favTh.className = 'fav-col';
+  favTh.title = '收藏';
+  favTh.textContent = '★';
+  theadRow.appendChild(favTh);
   COLS.forEach(c => {
     const th = document.createElement('th');
     th.dataset.key = c.key;
@@ -550,9 +585,24 @@
   function render() {
     const rows = currentRows();
     renderChips();
+    renderFavBtn();
     renderList(rows);
     renderRank(rows);
     if (state.view === 'chart') renderChart(rows);
+  }
+
+  function renderFavBtn() {
+    const b = $('btnFav');
+    b.textContent = '★ 收藏（' + state.favorites.size + '）';
+    b.classList.toggle('on', state.favOnly);
+  }
+
+  function toggleFav(d) {
+    const k = fkey(d);
+    if (state.favorites.has(k)) state.favorites.delete(k);
+    else state.favorites.add(k);
+    saveFavorites();
+    render();
   }
 
   function renderChips() {
@@ -595,6 +645,14 @@
       $('empty').style.display = 'none';
       pageRows.forEach(d => {
         const tr = document.createElement('tr');
+
+        const fav = state.favorites.has(fkey(d));
+        const tdFav = document.createElement('td');
+        tdFav.className = 'num fav-col';
+        tdFav.innerHTML = '<span class="fav-star' + (fav ? ' on' : '') + '" title="' + (fav ? '取消收藏' : '收藏') + '">' + (fav ? '★' : '☆') + '</span>';
+        tdFav.querySelector('.fav-star').addEventListener('click', () => toggleFav(d));
+        tr.appendChild(tdFav);
+
         COLS.forEach(c => {
           const td = document.createElement('td');
           const v = d[c.key];
@@ -606,7 +664,10 @@
             td.textContent = v === '' || v == null ? '' : v;
           } else if (c.key === '课题名称') {
             td.className = 'title';
-            td.textContent = v;
+            td.innerHTML = v ? esc(v) + ' <a class="ext-link" target="_blank" rel="noopener" href="' + cnkiUrl(v) + '">知网↗</a>' : '';
+          } else if (c.key === '姓名') {
+            td.className = 'muted';
+            td.innerHTML = v ? esc(v) + ' <a class="ext-link" target="_blank" rel="noopener" href="' + cnkiUrl(v) + '">知网↗</a>' : '';
           } else {
             td.className = 'muted';
             td.textContent = v;
@@ -918,6 +979,7 @@
   });
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') applySearch(true); });
   $('btnSearch').addEventListener('click', () => applySearch(true));
+  $('btnFav').addEventListener('click', () => { state.favOnly = !state.favOnly; state.page = 1; render(); });
   $('fSearchField').addEventListener('change', e => { state.field = e.target.value; state.page = 1; render(); syncUrl(true); });
   $('fYear').addEventListener('change', e => { state.year = e.target.value; state.page = 1; render(); syncUrl(true); });
   $('fProv').addEventListener('change', e => { state.prov = e.target.value; state.page = 1; render(); syncUrl(true); });
@@ -927,7 +989,7 @@
   $('btnReset').addEventListener('click', () => {
     state.q = state.field = state.year = state.prov = state.inst = '';
     state.cat = []; state.disc = [];
-    state.scholar = null; state.page = 1; state.rankPage = 1;
+    state.scholar = null; state.favOnly = false; state.page = 1; state.rankPage = 1;
     $('q').value = ''; $('fSearchField').value = ''; $('fYear').value = ''; $('fProv').value = '';
     multiSelects.cat.sync(); multiSelects.disc.sync();
     render();
