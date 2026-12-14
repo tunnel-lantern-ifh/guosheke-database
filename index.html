@@ -628,6 +628,7 @@
     document.querySelectorAll('#listCard thead th').forEach(th => {
       const k = th.dataset.key;
       const a = th.querySelector('.arrow');
+      if (!a) return;
       if (k === state.sortKey) a.textContent = state.sortAsc ? '▲' : '▼';
       else a.textContent = '';
     });
