@@ -209,8 +209,8 @@
   .fav-star.on { color: #f59e0b; }
   .fav-star:hover { color: #f59e0b; }
   #btnFav.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .ext-link { color: var(--accent); font-size: 12px; text-decoration: none; margin-left: 3px; white-space: nowrap; }
-  .ext-link:hover { text-decoration: underline; }
+  .title-link { color: inherit; text-decoration: none; border-bottom: 1px dotted #cbd5e1; }
+  .title-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -382,8 +382,8 @@
   function fkey(d) {
     return [d['年份'], d['项目类别'], d['序号'], d['课题名称']].join('|');
   }
-  function cnkiUrl(kw) {
-    return 'https://kns.cnki.net/kns8s/defaultresult/index?kw=' + encodeURIComponent(kw);
+  function cnkiFundUrl(title) {
+    return 'https://kns.cnki.net/kns8s/defaultresult/index?kw=' + encodeURIComponent("FU='" + title + "'");
   }
 
   const state = {
@@ -665,10 +665,10 @@
             td.textContent = v === '' || v == null ? '' : v;
           } else if (c.key === '课题名称') {
             td.className = 'title';
-            td.innerHTML = v ? esc(v) + ' <a class="ext-link" target="_blank" rel="noopener" href="' + cnkiUrl(v) + '">知网↗</a>' : '';
+            td.innerHTML = v ? '<a class="title-link" target="_blank" rel="noopener" href="' + cnkiFundUrl(v) + '">' + esc(v) + '</a>' : '';
           } else if (c.key === '姓名') {
             td.className = 'muted';
-            td.innerHTML = v ? esc(v) + ' <a class="ext-link" target="_blank" rel="noopener" href="' + cnkiUrl(v) + '">知网↗</a>' : '';
+            td.textContent = v;
           } else {
             td.className = 'muted';
             td.textContent = v;
