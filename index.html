@@ -207,8 +207,8 @@
   .chart-hint { color: var(--muted); font-size: 12px; padding: 6px 14px 0; }
   .chart-wrap { padding: 8px 14px 18px; overflow-x: auto; }
   .chart-wrap svg { display: block; }
-  .chart-wrap .bar { fill: var(--accent); }
-  .chart-wrap .bar:hover { fill: var(--accent-deep); }
+  .chart-wrap .bar { fill: url(#barGrad); }
+  .chart-wrap .bar:hover { filter: brightness(1.1); }
   .chart-wrap .axis { fill: var(--muted); font-size: 11px; }
   .chart-wrap .barval { fill: var(--muted); font-size: 11px; }
 
@@ -875,6 +875,9 @@
     const total = items.reduce((s, x) => s + x.v, 0);
 
     let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+    s += '<defs><linearGradient id="barGrad" x1="0" y1="0" x2="' + (horizontal ? '1' : '0') + '" y2="' + (horizontal ? '0' : '1') + '">'
+      + '<stop offset="0%" stop-color="#4a8bc2"/><stop offset="100%" stop-color="#1f4e79"/>'
+      + '</linearGradient></defs>';
     if (!horizontal) {
       const ticks = 4;
       for (let i = 0; i <= ticks; i++) {
