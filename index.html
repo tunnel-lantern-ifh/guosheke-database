@@ -383,7 +383,7 @@
     return [d['年份'], d['项目类别'], d['序号'], d['课题名称']].join('|');
   }
   function cnkiFundUrl(title) {
-    return 'https://kns.cnki.net/kns8s/defaultresult/index?kw=' + encodeURIComponent("FU='" + title + "'");
+    return 'https://kns.cnki.net/kns8s/defaultresult/index?crossids=YSTT4HG0%2CLSTPFY1C%2CEMRPGLPA%2CJUP3MUPD%2CMPMFIG1A%2CWQ0UVIAA%2CBLZOG7CK%2CPWFIRAGL%2CNLBO1Z6R%2CNN3FJMUV&korder=FU&kw=' + encodeURIComponent(title);
   }
 
   const state = {
