@@ -599,8 +599,11 @@
     else if (isFinite(va) && isFinite(vb)) r = Number(va) - Number(vb);
     else r = String(va).localeCompare(String(vb), 'zh');
     if (r !== 0) return dir * r;
-    // 主键值相同（如同一年的多条记录）：按序号升序稳定排序
+    // 主键值相同（如同一年的多条记录）：有二级单位的排前面，再按序号升序
     if (k !== '序号') {
+      const ha = (a['二级单位'] && a['二级单位'] !== '未知') ? 1 : 0;
+      const hb = (b['二级单位'] && b['二级单位'] !== '未知') ? 1 : 0;
+      if (ha !== hb) return hb - ha;
       const sa = Number(a['序号']) || 0, sb = Number(b['序号']) || 0;
       return sa - sb;
     }
