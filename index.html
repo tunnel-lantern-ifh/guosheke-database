@@ -222,6 +222,14 @@
   #btnFav.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .title-link { color: inherit; text-decoration: none; border-bottom: 1px dotted #cbd5e1; }
   .title-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .name-link { color: #1f4e79; font-weight: 600; text-decoration: none; border-bottom: 1px dotted #8fa8c4; cursor: pointer; }
+  .name-link:hover { color: #163d63; border-bottom-color: #163d63; }
+  .hint-banner {
+    background: #eef4fb; border: 1px solid #d6e4f0; border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #33506e; line-height: 1.65;
+  }
+  .hint-banner b { color: #1f4e79; }
+  .hint-banner .hint-steps { margin-top: 3px; color: #5a6f84; }
 </style>
 </head>
 <body>
@@ -236,6 +244,11 @@
       <div class="stat"><div class="num" id="statPeople">0</div><div class="lbl">负责人数</div></div>
     </div>
   </header>
+
+  <div class="hint-banner">
+    💡 <b>成果检索提示：</b>「理论经济学」「应用经济学」「管理学」项目的负责人姓名已设为<b>深蓝色可点击链接</b>，单击姓名即可在知网检索该学者的论文成果。
+    <div class="hint-steps">步骤：① 单击负责人姓名 → ② 检索式自动复制、并打开知网「专业检索」页 → ③ 在检索框粘贴（Ctrl+V）后点「检索」。</div>
+  </div>
 
   <div class="toolbar">
     <div class="field search">
@@ -712,7 +725,7 @@
               const college = d['二级单位'] || '';
               const expr = cnkiExpr(v, inst, college);
               const a = document.createElement('a');
-              a.className = 'title-link';
+              a.className = 'name-link';
               a.href = cnkiProUrl(expr);
               a.target = '_blank';
               a.rel = 'noopener';
