@@ -421,8 +421,10 @@
     }
     return "AU='" + n + "' AND AF='" + af + "'";
   }
-  function cnkiProUrl(expr) {
-    return 'https://kns.cnki.net/kns8s/AdvSearch?type=expert&searchword=' + encodeURIComponent(expr);
+  function cnkiProUrl() {
+    // 知网新版不再从 URL 的 searchword 参数读取检索式（带它会报“页面不存在”），
+    // 这里只打开“专业检索”页，检索式由点击时复制到剪贴板、手动粘贴。
+    return 'https://kns.cnki.net/kns8s/AdvSearch?type=expert';
   }
   function copyText(text) {
     const ta = document.createElement('textarea');
@@ -734,7 +736,7 @@
               const expr = cnkiExpr(v, inst, college);
               const a = document.createElement('a');
               a.className = 'name-link';
-              a.href = cnkiProUrl(expr);
+              a.href = cnkiProUrl();
               a.target = '_blank';
               a.rel = 'noopener';
               a.textContent = v;
