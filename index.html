@@ -259,6 +259,7 @@
           <option value="课题名称">课题名称</option>
           <option value="姓名">姓名</option>
           <option value="工作单位">工作单位</option>
+          <option value="二级单位">二级单位</option>
           <option value="所在学科">所在学科</option>
           <option value="批准号">批准号</option>
           <option value="所在省市">所在省市</option>
@@ -393,7 +394,7 @@
     { key: '所在省市', label: '所在省市', type: 'text' },
     { key: '批准号', label: '批准号', type: 'text' },
   ];
-  const SEARCH_FIELDS = ['课题名称', '姓名', '工作单位', '所在学科', '批准号', '所在省市'];
+  const SEARCH_FIELDS = ['课题名称', '姓名', '工作单位', '二级单位', '所在学科', '批准号', '所在省市'];
 
   const FAV_KEY = 'guosheke_favorites_v1';
   function loadFavorites() {
@@ -579,9 +580,13 @@
     if (q) {
       const terms = q.split(/\s+/).filter(Boolean);
       const fields = state.field ? [state.field] : SEARCH_FIELDS;
-      const hay = fields.map(f => (d[f] || '') + '').join('\u0001');
+      const hay = fields.map(f => (d[f] || '') + '').join('\u0001').toLowerCase();
+      // “工作单位＋二级单位”连写，支持“青岛大学经济学院”这类不带空格的检索
+      const useCombined = !state.field || state.field === '工作单位' || state.field === '二级单位';
+      const combined = useCombined ? ((d['工作单位'] || '') + (d['二级单位'] || '')).toLowerCase() : '';
       for (const t of terms) {
-        if (hay.toLowerCase().indexOf(t.toLowerCase()) < 0) return false;
+        const tl = t.toLowerCase();
+        if (hay.indexOf(tl) < 0 && combined.indexOf(tl) < 0) return false;
       }
     }
     return true;
