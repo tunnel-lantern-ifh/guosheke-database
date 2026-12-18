@@ -224,6 +224,18 @@
   .title-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
   .name-link { color: #1f4e79; font-weight: 600; text-decoration: none; border-bottom: 1px dotted #8fa8c4; cursor: pointer; }
   .name-link:hover { color: #163d63; border-bottom-color: #163d63; }
+  .others-link { color: var(--accent); cursor: pointer; white-space: nowrap; font-size: 13px; text-decoration: none; border-bottom: 1px dotted #a5c2e8; }
+  .others-link:hover { text-decoration: none; border-bottom-color: var(--accent); color: var(--accent); }
+  thead th.others-col { cursor: default; }
+  thead th.others-col:hover { color: var(--muted); }
+  tr.detail-row td { background: #f7f9fc; padding: 2px 12px 14px 12px; border-bottom: 1px solid var(--line); }
+  tr.detail-row:hover { background: transparent; }
+  .others-box { padding: 6px 4px 2px; }
+  .others-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .others-title b { color: var(--accent); }
+  .others-table { min-width: 0; width: auto; border-collapse: collapse; }
+  .others-table th, .others-table td { border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; white-space: nowrap; vertical-align: top; }
+  .others-table th { background: #eef2f7; color: var(--muted); font-weight: 600; position: static; cursor: default; }
   .hint-banner {
     background: #eef4fb; border: 1px solid #d6e4f0; border-radius: 8px;
     padding: 10px 14px; margin-bottom: 12px; font-size: 13px; color: #33506e; line-height: 1.65;
@@ -381,7 +393,7 @@
     return o;
   });
 
-  // 展示列（key=数据字段；type: num 数字、text 文本）
+  // 展示列（key=数据字段；type: num 数字、text 文本；others=「其他项目」展开列）
   const COLS = [
     { key: '年份', label: '年份', type: 'num' },
     { key: '项目类别', label: '项目类别', type: 'cat' },
@@ -391,8 +403,7 @@
     { key: '工作单位', label: '工作单位', type: 'text' },
     { key: '二级单位', label: '二级单位', type: 'text' },
     { key: '所在学科', label: '所在学科', type: 'text' },
-    { key: '所在省市', label: '所在省市', type: 'text' },
-    { key: '批准号', label: '批准号', type: 'text' },
+    { key: '__others', label: '其他项目', type: 'others' },
   ];
   const SEARCH_FIELDS = ['课题名称', '姓名', '工作单位', '二级单位', '所在学科', '批准号', '所在省市'];
 
@@ -461,6 +472,22 @@
   const cats = uniq(DATA.map(d => d['项目类别']));
   const discs = uniq(DATA.map(d => d['所在学科']));
   const provs = uniq(DATA.map(d => d['所在省市']));
+
+  // 负责人身份索引：姓名＋工作单位 → 其全部立项记录（与排行榜「学者」口径一致，防重名）
+  const byPerson = new Map();
+  DATA.forEach(d => {
+    const name = (d['姓名'] || '').trim();
+    if (!name) return;
+    const key = name + '\u0001' + (d['工作单位'] || '').trim();
+    if (!byPerson.has(key)) byPerson.set(key, []);
+    byPerson.get(key).push(d);
+  });
+  // 该负责人名下除当前行外的其它立项
+  function otherProjects(d) {
+    const key = (d['姓名'] || '').trim() + '\u0001' + (d['工作单位'] || '').trim();
+    const list = byPerson.get(key) || [];
+    return list.filter(x => x !== d);
+  }
 
   function fillSelect(el, vals) {
     vals.forEach(v => {
@@ -633,6 +660,12 @@
   COLS.forEach(c => {
     const th = document.createElement('th');
     th.dataset.key = c.key;
+    if (c.type === 'others') {
+      th.className = 'others-col';
+      th.textContent = c.label;
+      theadRow.appendChild(th);
+      return;
+    }
     th.innerHTML = c.label + '<span class="arrow"></span>';
     th.addEventListener('click', () => {
       if (state.sortKey === c.key) state.sortAsc = !state.sortAsc;
@@ -657,6 +690,40 @@
     const b = $('btnFav');
     b.textContent = '★ 收藏（' + state.favorites.size + '）';
     b.classList.toggle('on', state.favOnly);
+  }
+
+  // ---------- 「其他项目」展开行 ----------
+  const OTHERS_COLS = ['年份', '项目类别', '课题名称', '所在学科', '所在省市', '批准号'];
+  function renderOthersDetail(others) {
+    const head = '<tr>' + OTHERS_COLS.map(c => '<th>' + c + '</th>').join('') + '</tr>';
+    const body = others.map(o => {
+      const tds = OTHERS_COLS.map(c => {
+        const v = o[c] == null ? '' : String(o[c]);
+        if (c === '课题名称' && v) {
+          return '<td><a class="title-link" target="_blank" rel="noopener" href="' + cnkiFundUrl(v) + '">' + esc(v) + '</a></td>';
+        }
+        return '<td>' + esc(v) + '</td>';
+      }).join('');
+      return '<tr>' + tds + '</tr>';
+    }).join('');
+    return '<div class="others-box">'
+      + '<div class="others-title">该负责人名下其他 <b>' + others.length + '</b> 项立项（点击课题名称可在知网检索成果）</div>'
+      + '<table class="others-table"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>'
+      + '</div>';
+  }
+  function toggleOthersRow(tr, d, others) {
+    const next = tr.nextElementSibling;
+    if (next && next.classList && next.classList.contains('detail-row')) {
+      next.remove();
+      return;
+    }
+    const detail = document.createElement('tr');
+    detail.className = 'detail-row';
+    const td = document.createElement('td');
+    td.colSpan = COLS.length + 1; // ★ 收藏列 + 数据列
+    td.innerHTML = renderOthersDetail(others);
+    detail.appendChild(td);
+    tr.after(detail);
   }
 
   function toggleFav(d) {
@@ -742,6 +809,18 @@
               a.textContent = v;
               a.title = '知网专业检索：' + expr;
               a.addEventListener('click', function () { copyText(expr); });
+              td.appendChild(a);
+            }
+          } else if (c.type === 'others') {
+            td.className = 'muted others-col';
+            const others = otherProjects(d);
+            if (others.length) {
+              const a = document.createElement('a');
+              a.className = 'others-link';
+              a.href = 'javascript:void(0)';
+              a.textContent = '其他项目（' + others.length + '）';
+              a.title = '点击展开该负责人名下其他 ' + others.length + ' 项立项';
+              a.addEventListener('click', () => toggleOthersRow(tr, d, others));
               td.appendChild(a);
             }
           } else {
